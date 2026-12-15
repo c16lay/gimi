@@ -1,0 +1,20 @@
+# Runs on every push and pull request: lint, tests, and the sample-page evaluation.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest -q
+      # Fails if a page in the development set gets an unexpected verdict.
+      - run: uv run gimi eval
