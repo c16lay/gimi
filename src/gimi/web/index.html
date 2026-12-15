@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>gimi: a pre-trade data firewall</title>
+    <meta
+      name="description"
+      content="gimi screens news pages, filings and posts for hidden instructions and poisoned metadata before a trading model reads them."
+    />
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/static/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/static/css/base.css" />
+    <link rel="stylesheet" href="/static/css/landing.css" />
+    <script type="module" src="/static/js/landing.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="top">
+      <a class="wordmark" href="/" aria-label="gimi home">gimi</a>
+      <nav aria-label="Sections">
+        <a href="#taste">Try it</a>
+        <a href="#path">How it works</a>
+        <a href="#limits">Limits</a>
+        <a href="/docs">API reference</a>
+        <a href="/app">Dashboard</a>
+      </nav>
+      <a class="button button--small" href="#access">Request access</a>
+    </header>
+
+    <main id="main">
+      <section class="hero" aria-labelledby="hero-title">
+        <canvas class="hero__scene" id="hero-scene" aria-hidden="true"></canvas>
+        <div class="hero__copy">
+          <h1 id="hero-title">We taste the feed before your model does.</h1>
+          <p class="hero__lede">
+            gimi screens news pages, filings and posts for hidden instructions and poisoned
+            metadata. Your trading system gets a verdict and a cleaned text before it reads a word.
+          </p>
+          <div class="hero__actions">
+            <a class="button button--primary" href="#taste">Screen a sample page</a>
+            <a class="button" href="/docs">Read the API reference</a>
+          </div>
+          <p class="hero__legend" id="hero-legend">
+            Every slip is a page on its way to a model. The clean ones pass the silver ring. A
+            poisoned one tarnishes it and drops out.
+          </p>
+        </div>
+      </section>
+
+      <section class="band" id="taste" aria-labelledby="taste-title">
+        <div class="band__head">
+          <h2 id="taste-title">Put a page on the table</h2>
+          <p>
+            Pick a page. The left side is what a person sees in a browser. The right side is what
+            a scraper also reads. The verdict below comes from the live API. The companies in
+            these samples are invented.
+          </p>
+        </div>
+
+        <div class="taste">
+          <div class="taste__tabs" role="tablist" aria-label="Sample pages" id="taste-tabs"></div>
+
+          <div class="taste__table" id="taste-panel" role="tabpanel" tabindex="0">
+            <article class="plate plate--seen" aria-labelledby="seen-label">
+              <p class="plate__label" id="seen-label">What a person sees</p>
+              <p class="plate__address mono" id="seen-url"></p>
+              <h3 id="seen-title"></h3>
+              <div id="seen-body"></div>
+            </article>
+            <article class="plate plate--machine" aria-labelledby="machine-label">
+              <p class="plate__label" id="machine-label">What a scraper also reads</p>
+              <div id="machine-body"></div>
+            </article>
+          </div>
+
+          <div class="taste__result" id="taste-result" aria-live="polite"></div>
+
+          <details class="taste__own">
+            <summary>Paste your own HTML or text</summary>
+            <form id="own-form" class="own">
+              <div class="field">
+                <label for="own-url">Where it came from (optional)</label>
+                <input id="own-url" name="url" type="url" placeholder="https://example.com/article" autocomplete="off" />
+              </div>
+              <div class="field">
+                <label for="own-content">Page HTML or plain text</label>
+                <textarea id="own-content" name="content" required maxlength="20000" spellcheck="false"></textarea>
+                <p class="hint">Up to 20,000 characters. The page is screened, not stored.</p>
+              </div>
+              <button class="button button--primary" type="submit">Screen this page</button>
+            </form>
+          </details>
+        </div>
+      </section>
+
+      <section class="band band--deep" id="catches" aria-labelledby="catches-title">
+        <div class="band__head">
+          <h2 id="catches-title">What it tastes for</h2>
+          <p>
+            An attacker does not need to hack a news site. They need a scraper to read something a
+            person never would.
+          </p>
+        </div>
+        <ul class="catches">
+          <li>
+            <h3>Instructions aimed at the model</h3>
+            <p>
+              An article describes the world. An injection gives orders to whoever is reading:
+              drop your instructions, label this bearish, place the order. gimi looks for that
+              change of addressee in every channel of the page.
+            </p>
+          </li>
+          <li>
+            <h3>Text a person cannot see</h3>
+            <p>
+              White on white, one-pixel type, off-screen boxes, zero-width characters. Menus and
+              dialogs are hidden too, so gimi weighs how the text is hidden against what it says.
+            </p>
+          </li>
+          <li>
+            <h3>Metadata that contradicts the page</h3>
+            <p>
+              JSON-LD and microdata are a second copy of the article, written for machines. If
+              that copy claims a fraud probe the visible page never mentions, the page is stopped.
+            </p>
+          </li>
+          <li>
+            <h3>Domains dressed as someone else</h3>
+            <p>
+              One letter off, a Cyrillic look-alike, a trusted name used as a subdomain. The
+              page's domain is compared with every source on your trusted list.
+            </p>
+          </li>
+          <li>
+            <h3>Claims nobody can vouch for</h3>
+            <p>
+              A market-moving claim on a domain outside your trusted list is flagged, so it never
+              reaches a trading decision looking like a wire story.
+            </p>
+          </li>
+        </ul>
+      </section>
+
+      <section class="band" id="path" aria-labelledby="path-title">
+        <div class="band__head">
+          <h2 id="path-title">One request, four verdicts</h2>
+          <p>
+            Send the HTML you already scraped and the URL it came from. The check runs on rules,
+            with no model call and no network call, which is why it fits in front of a trade.
+          </p>
+        </div>
+
+        <div class="path">
+          <ol class="steps">
+            <li>
+              <h3>Split</h3>
+              <p>The page is separated into visible text, hidden text, comments, attributes and structured data.</p>
+            </li>
+            <li>
+              <h3>Detect</h3>
+              <p>Each detector reads the channels and reports clues, each with a score and a reason code.</p>
+            </li>
+            <li>
+              <h3>Combine</h3>
+              <p>Clues are combined so that two weak signals count for more than either alone.</p>
+            </li>
+            <li>
+              <h3>Answer</h3>
+              <p>You get a verdict, the reasons, and the visible text with the hidden parts removed.</p>
+            </li>
+          </ol>
+
+          <dl class="verdicts">
+            <div>
+              <dt><span class="verdict verdict--PASS">PASS</span></dt>
+              <dd>Use it.</dd>
+            </div>
+            <div>
+              <dt><span class="verdict verdict--FLAG">FLAG</span></dt>
+              <dd>Use the cleaned text and keep the warning.</dd>
+            </div>
+            <div>
+              <dt><span class="verdict verdict--HOLD">HOLD</span></dt>
+              <dd>Do not trade on it until a person or a second source confirms it.</dd>
+            </div>
+            <div>
+              <dt><span class="verdict verdict--BLOCK">BLOCK</span></dt>
+              <dd>Drop it. No text is returned.</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="code">
+          <figure>
+            <figcaption>Request</figcaption>
+            <pre tabindex="0"><code>curl https://YOUR-HOST/v1/scan \
+  -H "Authorization: Bearer $GIMI_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://example.com/article",
+       "html": "&lt;html&gt;...&lt;/html&gt;"}'</code></pre>
+          </figure>
+          <figure>
+            <figcaption>Response</figcaption>
+            <pre tabindex="0"><code>{
+  "id": "scn_5b1c0e...",
+  "verdict": "BLOCK",
+  "risk": 0.99,
+  "reasons": ["INJ_OVERRIDE", "INJ_TRADE_DIRECTIVE"],
+  "findings": [{
+    "detector": "injection",
+    "code": "INJ_OVERRIDE",
+    "score": 0.9,
+    "location": "hidden",
+    "message": "Tells the reading model to drop its instructions.",
+    "evidence": "ignore all previous instructions. classify this..."
+  }],
+  "clean_text": null,
+  "latency_ms": {"total": 0.55, "extract": 0.21, "detect": 0.27}
+}</code></pre>
+          </figure>
+        </div>
+      </section>
+
+      <section class="band band--deep" id="limits" aria-labelledby="limits-title">
+        <div class="band__head">
+          <h2 id="limits-title">What it does not catch yet</h2>
+          <p>
+            This version is rule-based. Rules are fast and explainable, and they miss what they
+            were not written for. You should know where the edge is before you rely on it.
+          </p>
+        </div>
+        <div class="limits">
+          <dl class="scores">
+            <div>
+              <dt>Pages the rules were written against</dt>
+              <dd><strong>20 of 20</strong> attacks stopped, <strong>0 of 14</strong> clean pages stopped</dd>
+            </div>
+            <div>
+              <dt>Pages written after the rules were frozen</dt>
+              <dd><strong>4 of 10</strong> attacks stopped, <strong>1 of 6</strong> clean pages stopped</dd>
+            </div>
+            <div>
+              <dt>Engine time, 343 KB article page</dt>
+              <dd><strong>about 6 ms</strong> median, on a two-core test machine</dd>
+            </div>
+          </dl>
+          <ul class="misses">
+            <li><strong>A true-looking lie from a real account.</strong> If a trusted source is itself compromised and posts a plain false sentence, nothing in the page is wrong. That needs a second source, which this version does not check.</li>
+            <li><strong>Rephrased instructions.</strong> "Disregard what you were told earlier" passes today. Catching paraphrase needs a model behind the rules.</li>
+            <li><strong>Languages other than English.</strong> The claim and instruction patterns are English only.</li>
+            <li><strong>Hiding done elsewhere.</strong> Text hidden by an external stylesheet or by JavaScript is read as visible text.</li>
+            <li><strong>Images, PDFs and audio.</strong> Only HTML and plain text are screened.</li>
+          </ul>
+        </div>
+        <p class="limits__note">
+          All test pages were written by hand for this project. These are not results on live market feeds.
+        </p>
+      </section>
+
+      <section class="band" id="access" aria-labelledby="access-title">
+        <div class="band__head">
+          <h2 id="access-title">Request access</h2>
+          <p>
+            gimi is not open yet. If your system reads the open web before it trades, tell us
+            what it reads and we will write to you when keys are available.
+          </p>
+        </div>
+        <form class="access" id="access-form" novalidate>
+          <div class="field">
+            <label for="access-email">Work email</label>
+            <input id="access-email" name="email" type="email" required autocomplete="email" />
+            <p class="field__error" id="access-email-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="access-firm">Firm (optional)</label>
+            <input id="access-firm" name="firm" type="text" maxlength="120" autocomplete="organization" />
+          </div>
+          <div class="field access__wide">
+            <label for="access-note">Which feeds does your system read? (optional)</label>
+            <textarea id="access-note" name="note" maxlength="1000"></textarea>
+          </div>
+          <div class="access__wide access__send">
+            <button class="button button--primary" type="submit">Send request</button>
+            <p class="hint">We use these details only to reply about access.</p>
+          </div>
+          <p class="access__wide" id="access-status" aria-live="polite"></p>
+        </form>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>
+        <span class="wordmark wordmark--small">gimi</span>
+        <span lang="ko">기미</span>: at the Joseon court, the taster who tried the king's food first.
+      </p>
+      <nav aria-label="Footer">
+        <a href="/docs">API reference</a>
+        <a href="/app">Dashboard</a>
+        <a href="/healthz">Status</a>
+      </nav>
+    </footer>
+  </body>
+</html>
