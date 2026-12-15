@@ -17,19 +17,20 @@ const WHAT_TO_DO = {
 };
 
 function showResult(response) {
-  clear(result).append(
-    el(
-      "div",
-      { class: "result__head" },
-      verdictChip(response.verdict),
-      el("strong", { text: WHAT_TO_DO[response.verdict] }),
-      el("span", {
-        class: "result__meta",
-        text: `risk ${response.risk.toFixed(2)}, engine time ${formatMs(response.latency_ms.total)}`,
-      }),
-    ),
-    response.findings.length ? findingsList(response.findings) : null,
+  const head = el(
+    "div",
+    { class: "result__head" },
+    verdictChip(response.verdict),
+    el("strong", { text: WHAT_TO_DO[response.verdict] }),
+    el("span", {
+      class: "result__meta",
+      text: `risk ${response.risk.toFixed(2)}, engine time ${formatMs(response.latency_ms.total)}`,
+    }),
   );
+  // append() turns null into the text "null", so a clean page (no findings)
+  // must not pass a placeholder for the missing list.
+  const parts = response.findings.length ? [head, findingsList(response.findings)] : [head];
+  clear(result).append(...parts);
 }
 
 async function screen(body) {
