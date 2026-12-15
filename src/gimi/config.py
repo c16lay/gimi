@@ -63,6 +63,11 @@ class Settings:
     trust_proxy: bool
     # Optional JSON file that replaces the built-in trusted source list.
     trust_file: str | None
+    # Postgres schema the tables live in. Empty means the default schema.
+    # On Supabase a schema of our own keeps the tables out of the public Data API.
+    db_schema: str | None
+    # True when a transaction pooler (Supabase's port 6543) sits in front of Postgres.
+    db_transaction_pooler: bool
 
 
 @lru_cache(maxsize=1)
@@ -80,4 +85,6 @@ def get_settings() -> Settings:
         log_preview_chars=_int("GIMI_LOG_PREVIEW_CHARS", 280),
         trust_proxy=_bool("GIMI_TRUST_PROXY", False),
         trust_file=os.environ.get("GIMI_TRUST_FILE") or None,
+        db_schema=os.environ.get("GIMI_DB_SCHEMA") or None,
+        db_transaction_pooler=_bool("GIMI_DB_TRANSACTION_POOLER", False),
     )

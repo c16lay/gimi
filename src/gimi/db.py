@@ -24,7 +24,7 @@ from sqlalchemy.pool import StaticPool
 from .config import get_settings
 from .schema import ScanResponse
 
-metadata = sa.MetaData()
+metadata = sa.MetaData(schema=get_settings().db_schema)
 
 api_keys = sa.Table(
     "api_keys",
@@ -82,7 +82,19 @@ def get_engine() -> sa.Engine:
             # One shared connection, so an in-memory database survives between calls.
             kwargs["poolclass"] = StaticPool
         return sa.create_engine(url, **kwargs)
-    return sa.create_engine(url, pool_pre_ping=True, pool_size=5, max_overflow=5)
+    kwargs = {"pool_pre_ping": True, "pool_size": 5, "max_overflow": 5}
+    if get_settings().db_transaction_pooler:
+        # Behind a transaction pooler each statement may land on a different
+        # Postgres connection, so the driver must not use prepared statements
+        # (they live on one connection). The pool here stays small: the pooler
+        # does the real pooling, and a serverless platform runs many instances.
+        kwargs.update(
+            pool_size=2,
+            max_overflow=3,
+            pool_recycle=300,
+            connect_args={"prepare_threshold": None},
+        )
+    return sa.create_engine(url, **kwargs)
 
 
 def init_db() -> None:
