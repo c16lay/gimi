@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>gimi dashboard</title>
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/static/css/base.css" />
+    <link rel="stylesheet" href="/static/css/app.css" />
+    <script type="module" src="/static/js/app.js"></script>
+  </head>
+  <body>
+    <!-- Shown until a valid API key is entered. -->
+    <main class="signin" id="signin" hidden>
+      <form class="signin__card" id="signin-form">
+        <a class="wordmark" href="/">gimi</a>
+        <h1>Open the dashboard</h1>
+        <div class="field">
+          <label for="signin-key">API key</label>
+          <input id="signin-key" type="password" autocomplete="off" spellcheck="false" required />
+          <p class="hint">
+            Make one with <code>gimi create-key NAME --admin</code>. The key is kept in this
+            browser tab only and is cleared when you close it.
+          </p>
+        </div>
+        <p class="notice" id="signin-error" role="alert" hidden></p>
+        <button class="button button--primary" type="submit">Open dashboard</button>
+      </form>
+    </main>
+
+    <div id="shell" hidden>
+      <header class="bar">
+        <a class="wordmark" href="/">gimi</a>
+        <nav class="bar__nav" aria-label="Dashboard sections">
+          <a href="#overview" data-view="overview">Overview</a>
+          <a href="#playground" data-view="playground">Playground</a>
+          <a href="#keys" data-view="keys" id="nav-keys" hidden>Keys</a>
+        </nav>
+        <div class="bar__who">
+          <span id="who"></span>
+          <button class="button button--small" type="button" id="signout">Sign out</button>
+        </div>
+      </header>
+
+      <!-- ------------------------------------------------------- overview -->
+      <main class="view" id="view-overview" hidden>
+        <div class="view__head">
+          <h1>Overview</h1>
+          <div class="range" role="group" aria-label="Time range">
+            <button type="button" data-days="1" aria-pressed="true">Last 24 hours</button>
+            <button type="button" data-days="7" aria-pressed="false">7 days</button>
+            <button type="button" data-days="30" aria-pressed="false">30 days</button>
+          </div>
+          <button class="button button--small" type="button" id="refresh">Refresh</button>
+          <span class="muted" id="updated"></span>
+        </div>
+
+        <p class="notice" id="overview-error" role="alert" hidden></p>
+
+        <section class="firstuse" id="firstuse" hidden>
+          <h2>No pages screened yet</h2>
+          <p>Send your first page with the key you signed in with, or try one in the playground.</p>
+          <pre tabindex="0"><code id="firstuse-curl"></code></pre>
+          <a class="button button--primary" href="#playground">Open the playground</a>
+        </section>
+
+        <div id="overview-body">
+          <section class="kpis" aria-label="Key numbers" id="kpis"></section>
+
+          <section class="panel" aria-labelledby="chart-title">
+            <div class="panel__head">
+              <h2 id="chart-title">Verdicts over time</h2>
+              <ul class="legend" aria-hidden="true">
+                <li class="legend--PASS">PASS</li>
+                <li class="legend--FLAG">FLAG</li>
+                <li class="legend--HOLD">HOLD</li>
+                <li class="legend--BLOCK">BLOCK</li>
+              </ul>
+            </div>
+            <div class="chart" id="chart"></div>
+          </section>
+
+          <div class="pair">
+            <section class="panel" aria-labelledby="reasons-title">
+              <h2 id="reasons-title">Why pages were stopped</h2>
+              <ol class="ranks" id="reasons"></ol>
+            </section>
+            <section class="panel" aria-labelledby="domains-title">
+              <h2 id="domains-title">Where stopped pages came from</h2>
+              <ol class="ranks" id="domains"></ol>
+            </section>
+          </div>
+
+          <section class="panel" aria-labelledby="log-title">
+            <div class="panel__head">
+              <h2 id="log-title">Verdict log</h2>
+              <form class="filters" id="filters">
+                <div class="field">
+                  <label for="filter-verdict">Verdict</label>
+                  <select id="filter-verdict">
+                    <option value="">All verdicts</option>
+                    <option>BLOCK</option>
+                    <option>HOLD</option>
+                    <option>FLAG</option>
+                    <option>PASS</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="filter-domain">Source domain contains</label>
+                  <input id="filter-domain" type="search" placeholder="reuters" autocomplete="off" />
+                </div>
+                <button class="button button--small" type="button" id="filters-reset" hidden>Clear filters</button>
+              </form>
+            </div>
+            <div class="tablewrap">
+              <table class="log">
+                <thead>
+                  <tr>
+                    <th scope="col">Time</th>
+                    <th scope="col">Verdict</th>
+                    <th scope="col" class="num">Risk</th>
+                    <th scope="col">Source</th>
+                    <th scope="col">Reasons</th>
+                    <th scope="col" class="num">Engine time</th>
+                  </tr>
+                </thead>
+                <tbody id="log-body"></tbody>
+              </table>
+            </div>
+            <p class="muted" id="log-empty" hidden></p>
+            <button class="button button--small" type="button" id="log-more" hidden>Load older verdicts</button>
+          </section>
+        </div>
+      </main>
+
+      <!-- ----------------------------------------------------- playground -->
+      <main class="view" id="view-playground" hidden>
+        <div class="view__head"><h1>Playground</h1></div>
+        <div class="play">
+          <form class="panel" id="play-form">
+            <h2>Screen a page</h2>
+            <div class="field">
+              <span class="label" id="samples-label">Start from a sample</span>
+              <div class="chips" id="play-samples" role="group" aria-labelledby="samples-label"></div>
+            </div>
+            <div class="field">
+              <label for="play-url">Source URL (optional)</label>
+              <input id="play-url" type="url" placeholder="https://example.com/article" autocomplete="off" />
+              <p class="hint">Used for the domain checks. gimi does not fetch it when content is given.</p>
+            </div>
+            <div class="field">
+              <label for="play-content">Page HTML or plain text</label>
+              <textarea id="play-content" spellcheck="false" required></textarea>
+            </div>
+            <button class="button button--primary" type="submit">Screen this page</button>
+          </form>
+          <section class="panel" aria-labelledby="play-result-title" aria-live="polite">
+            <h2 id="play-result-title">Result</h2>
+            <div id="play-result"><p class="muted">The verdict appears here. Scans made here are logged like any other.</p></div>
+          </section>
+        </div>
+      </main>
+
+      <!-- ----------------------------------------------------------- keys -->
+      <main class="view" id="view-keys" hidden>
+        <div class="view__head"><h1>Keys</h1></div>
+        <p class="notice" id="keys-error" role="alert" hidden></p>
+
+        <section class="panel" aria-labelledby="newkey-title">
+          <h2 id="newkey-title">Create a key</h2>
+          <form class="newkey" id="newkey-form">
+            <div class="field">
+              <label for="newkey-name">Name</label>
+              <input id="newkey-name" type="text" maxlength="80" required placeholder="Desk A scraper" />
+            </div>
+            <div class="field">
+              <label for="newkey-role">Role</label>
+              <select id="newkey-role">
+                <option value="user">User: scans and sees its own log</option>
+                <option value="admin">Admin: sees everything, manages keys</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="newkey-rate">Requests per minute (optional)</label>
+              <input id="newkey-rate" type="number" min="1" max="100000" inputmode="numeric" />
+            </div>
+            <button class="button button--primary" type="submit">Create key</button>
+          </form>
+          <div class="secret" id="secret" hidden>
+            <p><strong>Copy this key now.</strong> Only its hash is stored, so it cannot be shown again.</p>
+            <div class="secret__row">
+              <code id="secret-value"></code>
+              <button class="button button--small" type="button" id="secret-copy">Copy key</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="keys-title">
+          <h2 id="keys-title">All keys</h2>
+          <div class="tablewrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Key starts with</th>
+                  <th scope="col">Role</th>
+                  <th scope="col" class="num">Per minute</th>
+                  <th scope="col">Created</th>
+                  <th scope="col">Status</th>
+                  <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody id="keys-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="requests-title">
+          <h2 id="requests-title">Access requests</h2>
+          <div class="tablewrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Received</th>
+                  <th scope="col">Email</th>
+                  <th scope="col">Firm</th>
+                  <th scope="col">Note</th>
+                </tr>
+              </thead>
+              <tbody id="requests-body"></tbody>
+            </table>
+          </div>
+          <p class="muted" id="requests-empty" hidden>No one has asked for access yet. Requests from the landing page appear here.</p>
+        </section>
+      </main>
+    </div>
+
+    <!-- Detail of one verdict. -->
+    <dialog class="drawer" id="detail" aria-labelledby="detail-title">
+      <div class="drawer__head">
+        <h2 id="detail-title">Verdict</h2>
+        <button class="button button--small" type="button" id="detail-close">Close</button>
+      </div>
+      <div id="detail-body"></div>
+    </dialog>
+
+    <!-- Confirmation before revoking a key. -->
+    <dialog class="confirm" id="revoke" aria-labelledby="revoke-title">
+      <h2 id="revoke-title">Revoke this key?</h2>
+      <p id="revoke-text"></p>
+      <div class="confirm__actions">
+        <button class="button button--small" type="button" id="revoke-cancel">Keep key</button>
+        <button class="button button--small button--danger" type="button" id="revoke-confirm">Revoke key</button>
+      </div>
+    </dialog>
+  </body>
+</html>
