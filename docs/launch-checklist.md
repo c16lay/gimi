@@ -8,6 +8,7 @@
 |---|---|
 | Test 135개 통과 | `uv run pytest`, SQLite와 Postgres 16 양쪽 |
 | Lint 통과 | `uv run ruff check .` |
+| GitHub Actions의 `ci` workflow 통과 | Pull request #1에서 실행됨 (lint, format 검사, test, `gimi eval`) |
 | Development sample 34개가 기대한 verdict | `uv run gimi eval` |
 | Landing page, dashboard가 화면에 제대로 나옴 | Chrome으로 열어 1440 / 768 / 375 px에서 screenshot 확인, console error 없음, 가로 넘침 없음 |
 | 3D hero가 움직이고, motion 줄이기 설정에서는 정지 화면 | Chrome (software WebGL)에서 확인 |
@@ -19,7 +20,6 @@
 | 항목 | 이유 |
 |---|---|
 | Docker image build | 만든 환경에 Docker가 없었다 |
-| GitHub Actions 실행 | Push하지 않았다 |
 | 실제 site를 fetch하는 경로 (HTTPS + IP 고정) | 만든 환경에서 외부 network가 막혀 있었다. 그래서 fetch는 기본값이 꺼짐이다 |
 | Supabase에 연결 | 일반 Postgres 16에서만 돌렸다 |
 | Safari, Firefox, 실제 phone | Chrome만 봤다 |
